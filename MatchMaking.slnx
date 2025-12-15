@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MatchMaking.Contracts/MatchMaking.Contracts.csproj" />
+  <Project Path="MatchMaking.Service/MatchMaking.Service.csproj" />
+  <Project Path="MatchMaking.Worker/MatchMaking.Worker.csproj" />
+</Solution>

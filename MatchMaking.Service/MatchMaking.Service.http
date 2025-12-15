@@ -1,0 +1,19 @@
+@MatchMaking.Service_HostAddress = http://localhost:8080
+
+### Enqueue user u1
+POST {{MatchMaking.Service_HostAddress}}/matchmaking/search?userId=u1
+
+###
+
+### Enqueue user u2
+POST {{MatchMaking.Service_HostAddress}}/matchmaking/search?userId=u2
+
+###
+
+### Enqueue user u3
+POST {{MatchMaking.Service_HostAddress}}/matchmaking/search?userId=u3
+
+###
+
+### Get match for u1
+GET {{MatchMaking.Service_HostAddress}}/matchmaking/match?userId=u1
