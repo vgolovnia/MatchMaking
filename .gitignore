@@ -1,0 +1,64 @@
+# ===============================
+# .NET build artifacts
+# ===============================
+bin/
+obj/
+**/bin/
+**/obj/
+
+# ===============================
+# User-specific / IDE files
+# ===============================
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ===============================
+# Rider
+# ===============================
+*.sln.iml
+
+# ===============================
+# OS generated
+# ===============================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ===============================
+# Logs
+# ===============================
+*.log
+
+# ===============================
+# Docker
+# ===============================
+**/docker-data/
+**/data/
+**/.docker/
+
+# ===============================
+# Secrets / local configs
+# ===============================
+appsettings.Development.json
+appsettings.Local.json
+.env
+
+# ===============================
+# Test / coverage
+# ===============================
+TestResults/
+coverage/
+coverage.xml
+*.coverage
+*.coveragexml
+
+# ===============================
+# Publish output
+# ===============================
+publish/

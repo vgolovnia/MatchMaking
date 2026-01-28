@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MatchMaking.Application/MatchMaking.Application.csproj" Id="70aa73bd-5aad-4f5c-986e-8d9c78372a97" />
+  <Project Path="MatchMaking.Infrastructure/MatchMaking.Infrastructure.csproj" Id="a627bb7c-5484-4525-bdde-3de14764e867" />
+  <Project Path="MatchMaking.Service/MatchMaking.Service.csproj" />
+  <Project Path="MatchMaking.Worker/MatchMaking.Worker.csproj" />
+</Solution>
