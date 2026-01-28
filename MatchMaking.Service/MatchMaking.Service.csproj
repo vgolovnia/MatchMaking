@@ -14,7 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MatchMaking.Contracts\MatchMaking.Contracts.csproj" />
+    <ProjectReference Include="..\MatchMaking.Application\MatchMaking.Application.csproj" />
+    <ProjectReference Include="..\MatchMaking.Infrastructure\MatchMaking.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

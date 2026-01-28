@@ -1,6 +1,6 @@
 ﻿using Confluent.Kafka;
-using MatchMaking.Contracts.Messages;
-using MatchMaking.Contracts.State.Interfaces;
+using MatchMaking.Application.Models;
+using MatchMaking.Application.UseCases;
 using System.Text.Json;
 
 namespace MatchMaking.Service.Background;
@@ -8,16 +8,15 @@ namespace MatchMaking.Service.Background;
 internal sealed class MatchCompleteConsumer : BackgroundService
 {
     private readonly IConfiguration _cfg;
-    private readonly IMatchmakingStateStore _store;
+    private readonly IServiceProvider _sp;
     private readonly ILogger<MatchCompleteConsumer> _log;
 
-    public MatchCompleteConsumer(
-        IConfiguration cfg,
-        IMatchmakingStateStore store,
-        ILogger<MatchCompleteConsumer> log)
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public MatchCompleteConsumer(IConfiguration cfg, IServiceProvider sp, ILogger<MatchCompleteConsumer> log)
     {
         _cfg = cfg;
-        _store = store;
+        _sp = sp;
         _log = log;
     }
 
@@ -30,6 +29,9 @@ internal sealed class MatchCompleteConsumer : BackgroundService
         var topic = _cfg["Kafka:CompleteTopic"] ?? "matchmaking.complete";
         var groupId = _cfg["Kafka:CompleteConsumerGroupId"] ?? "matchmaking-service";
 
+        var ttlSeconds = int.TryParse(_cfg["Matchmaking:MatchTtlSeconds"], out var ttl) ? ttl : 86400;
+        var ttlTs = TimeSpan.FromSeconds(ttlSeconds);
+
         var consumerCfg = new ConsumerConfig
         {
             BootstrapServers = kafkaServers,
@@ -41,34 +43,27 @@ internal sealed class MatchCompleteConsumer : BackgroundService
         using var consumer = new ConsumerBuilder<Ignore, string>(consumerCfg).Build();
         consumer.Subscribe(topic);
 
-        var ttlSeconds = int.TryParse(_cfg["Matchmaking:MatchTtlSeconds"], out var ttl) ? ttl : 86400;
-        var ttlTs = TimeSpan.FromSeconds(ttlSeconds);
-
         while (!ct.IsCancellationRequested)
         {
             try
             {
                 var cr = consumer.Consume(ct);
-                if (cr?.Message?.Value is null)
+                var payload = cr?.Message?.Value;
+                if (string.IsNullOrWhiteSpace(payload))
                     continue;
 
-                var msg = JsonSerializer.Deserialize<MatchmakingCompleteMessage>(cr.Message.Value);
-                if (msg is null || msg.UserIds.Count == 0)
+                var match = JsonSerializer.Deserialize<MatchResult>(payload, JsonOptions);
+                if (match is null || string.IsNullOrWhiteSpace(match.MatchId) || match.UserIds.Count == 0)
                     continue;
 
-                _store.SaveMatchForUsersAsync(msg.MatchId, msg.UserIds, ttlTs)
-                      .GetAwaiter()
-                      .GetResult();
+                using var scope = _sp.CreateScope();
+                var useCase = scope.ServiceProvider.GetRequiredService<HandleMatchCompletedUseCase>();
 
-                _log.LogInformation(
-                    "Match completed: {MatchId} ({Count} users)",
-                    msg.MatchId,
-                    msg.UserIds.Count);
+                useCase.ExecuteAsync(match, ttlTs, ct).GetAwaiter().GetResult();
+
+                _log.LogInformation("match making completed: {MatchId} ({Count} users)", match.MatchId, match.UserIds.Count);
             }
-            catch (OperationCanceledException)
-            {
-                // graceful shutdown
-            }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 _log.LogError(ex, "Error consuming matchmaking.complete");
